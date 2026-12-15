@@ -34,3 +34,34 @@ def extract_vehicle_info(data, columns):
     df_api = pd.DataFrame(data["Results"])
 
     return df_api[columns].copy()
+
+
+# Hàm làm sạch và chuẩn bị dữ liệu - Nguyễn Thuỳ Linh
+
+def assess_data_quality(df):
+    """
+    Đánh giá chất lượng dữ liệu theo từng cột.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Bảng dữ liệu cần kiểm tra.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Bảng tổng hợp kiểu dữ liệu, số lượng giá trị thiếu, tỷ lệ thiếu và số giá trị duy nhất.
+    """
+
+    quality_report = pd.DataFrame({
+        "data_type": df.dtypes.astype(str),
+        "missing_count": df.isna().sum(),
+        "missing_percent": (
+            df.isna().mean() * 100
+        ).round(2),
+        "unique_count": df.nunique()
+    })
+
+    quality_report.index.name = "column"
+
+    return quality_report
