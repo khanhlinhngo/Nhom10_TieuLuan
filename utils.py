@@ -3,55 +3,34 @@ import pandas as pd
 
 
 # Hàm 1 - Ngô Khánh Linh
-def fetch_bls_data(series_ids, start_year, end_year):
-    """Thu thập dữ liệu giá nhiên liệu từ BLS API."""
+def fetch_vehicle_data(cars):
+    """Thu thập thông tin xe từ NHTSA Batch API."""
 
-    url = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
+    vin_list = []
+
+    for index, row in cars.iterrows():
+        vin_list.append(row["vin"] + "," + str(row["year"]))
+
+    vin_data = ";".join(vin_list)
+
+    url = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVINValuesBatch/"
 
     params = {
-        "seriesid": series_ids,
-        "startyear": str(start_year),
-        "endyear": str(end_year)
+        "format": "json",
+        "data": vin_data
     }
 
-    response = requests.post(url, json=params, timeout=60)
+    response = requests.post(url, data=params, timeout=60)
 
     response.raise_for_status()
 
-    data = response.json()
-
-    if data["status"] != "REQUEST_SUCCEEDED":
-        raise RuntimeError(data["message"])
-
-    return data
+    return response.json()
 
 
 # Hàm 2 - Ngô Khánh Linh
-def extract_bls_data(data, series_map):
-    """Trích xuất dữ liệu giá nhiên liệu từ JSON."""
+def extract_vehicle_info(data, columns):
+    """Trích xuất các biến cần thiết từ dữ liệu JSON."""
 
-    records = []
+    df_api = pd.DataFrame(data["Results"])
 
-    for series in data["Results"]["series"]:
-        for item in series["data"]:
-
-            if item["period"] in [
-                f"M{i:02d}" for i in range(1, 13)
-            ]:
-
-                records.append({
-                    "year": int(item["year"]),
-                    "month": int(item["period"][1:]),
-                    "fuel_type": series_map[series["seriesID"]],
-                    "fuel_price": item["value"]
-                })
-
-    df = pd.DataFrame(
-        records,
-        columns=["year", "month", "fuel_type", "fuel_price"]
-    )
-
-    df["fuel_price"] = pd.to_numeric(
-        df["fuel_price"], errors="coerce"
-    )
-    return df
+    return df_api[columns].copy()
