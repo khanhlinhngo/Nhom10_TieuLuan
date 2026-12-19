@@ -183,3 +183,38 @@ def danh_gia_phan_cum(X, so_cum, random_state=42):
         "Inertia": mo_hinh.inertia_,
         "Silhouette": silhouette_score(X, nhan)
     }
+
+
+
+def danh_gia_kiem_dinh_cheo(pipeline, X_train, y_train, so_fold=5, random_state=42):
+    """Đánh giá hồi quy bằng K-fold chỉ trên tập huấn luyện.
+
+    Pipeline gồm cả tiền xử lý và mô hình để tránh rò rỉ dữ liệu.
+    Trả về bảng điểm từng fold và các chỉ số trung bình, độ lệch chuẩn.
+    """
+    from sklearn.model_selection import KFold, cross_validate
+
+    cv = KFold(n_splits=so_fold, shuffle=True, random_state=random_state)
+    diem = cross_validate(
+        pipeline, X_train, y_train,
+        cv=cv,
+        scoring={
+            "mae": "neg_mean_absolute_error",
+            "rmse": "neg_root_mean_squared_error",
+            "r2": "r2"
+        },
+        n_jobs=1,
+        error_score="raise"
+    )
+
+    tung_fold = pd.DataFrame({
+        "Fold": range(1, so_fold + 1),
+        "MAE (USD)": -diem["test_mae"],
+        "RMSE (USD)": -diem["test_rmse"],
+        "R2": diem["test_r2"]
+    })
+    tong_hop = {}
+    for chi_so in ["MAE (USD)", "RMSE (USD)", "R2"]:
+        tong_hop[f"{chi_so} TB"] = tung_fold[chi_so].mean()
+        tong_hop[f"{chi_so} SD"] = tung_fold[chi_so].std(ddof=0)
+    return tong_hop, tung_fold
