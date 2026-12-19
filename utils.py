@@ -112,3 +112,35 @@ def log_cleaning_step(
         "columns_before": before.shape[1],
         "columns_after": after.shape[1]
     })
+
+# Các hàm mô hình - Lê Thị Mỹ Lâm
+def danh_gia_hoi_quy(y_thuc, y_du_doan):
+    """Tính MAE, RMSE (USD) và R² cho dự đoán giá.
+
+    Author: Lê Thị Mỹ Lâm
+    """
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+    return {
+        "MAE (USD)": mean_absolute_error(y_thuc, y_du_doan),
+        "RMSE (USD)": mean_squared_error(y_thuc, y_du_doan) ** 0.5,
+        "R2": r2_score(y_thuc, y_du_doan)
+    }
+
+
+def danh_gia_phan_cum(X, so_cum, random_state=42):
+    """Huấn luyện K-means và trả về inertia, silhouette cho một số cụm.
+
+    X phải được điền thiếu và chuẩn hóa trước khi gọi hàm.
+    Author: Lê Thị Mỹ Lâm
+    """
+    from sklearn.cluster import KMeans
+    from sklearn.metrics import silhouette_score
+
+    mo_hinh = KMeans(n_clusters=so_cum, random_state=random_state, n_init=10)
+    nhan = mo_hinh.fit_predict(X)
+    return {
+        "Số cụm": so_cum,
+        "Inertia": mo_hinh.inertia_,
+        "Silhouette": silhouette_score(X, nhan)
+    }
